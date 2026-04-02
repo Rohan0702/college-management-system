@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Reports', ~{::section})}">
+<section>
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">Admin Module</p>
+            <h1>Reports</h1>
+        </div>
+        <p class="muted">Use department, workload, and risk snapshots to guide administrative decisions.</p>
+    </div>
+
+    <div class="stack-sections">
+        <section class="panel">
+            <div class="panel-head"><h2>Department Snapshot</h2></div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Department</th>
+                        <th>Students</th>
+                        <th>Faculty</th>
+                        <th>Courses</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="snapshot : ${departmentSnapshots}">
+                        <td th:text="${snapshot.department}">Computer Science</td>
+                        <td th:text="${snapshot.studentCount}">2</td>
+                        <td th:text="${snapshot.facultyCount}">1</td>
+                        <td th:text="${snapshot.courseCount}">2</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head"><h2>Faculty Workload</h2></div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Faculty</th>
+                        <th>Department</th>
+                        <th>Courses</th>
+                        <th>Assigned Students</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="faculty : ${facultyWorkloads}">
+                        <td th:text="${faculty.facultyName}">Dr. Alice Sharma</td>
+                        <td th:text="${faculty.department}">Computer Science</td>
+                        <td th:text="${faculty.courseCount}">2</td>
+                        <td th:text="${faculty.assignedStudents}">4</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head"><h2>Student Risk Alerts</h2></div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Course</th>
+                        <th>Attendance Rate</th>
+                        <th>Average Score</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="alert : ${riskAlerts}">
+                        <td th:text="${alert.studentName + ' (' + alert.enrollmentNo + ')'}">Neha Singh</td>
+                        <td th:text="${alert.courseCode}">EN210</td>
+                        <td th:text="${alert.attendanceRate + '%'}">50%</td>
+                        <td th:text="${alert.averageScore + '%'}">55%</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</section>
+</html>

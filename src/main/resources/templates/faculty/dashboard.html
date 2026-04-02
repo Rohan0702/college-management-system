@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Faculty Dashboard', ~{::section})}">
+<section>
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">Faculty Module</p>
+            <h1>Assigned Courses</h1>
+        </div>
+        <p class="muted">Open each course to take attendance, upload marks, and review assigned students.</p>
+    </div>
+
+    <div class="card-grid">
+        <article class="panel course-card" th:each="course : ${courses}">
+            <p class="course-code" th:text="${course.code}">CS301</p>
+            <h2 th:text="${course.title}">Data Structures</h2>
+            <p class="muted" th:text="${course.department}">Computer Science</p>
+            <div class="course-stats">
+                <span th:text="${course.studentCount + ' Students'}">2 Students</span>
+                <span th:text="${course.attendanceEntries + ' Attendance Logs'}">4 Logs</span>
+                <span th:text="${course.resultEntries + ' Result Entries'}">2 Results</span>
+            </div>
+            <a class="button-link" th:href="@{|/faculty/courses/${course.id}|}">Open Course</a>
+        </article>
+    </div>
+</section>
+</html>

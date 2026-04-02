@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Attendance Entry', ~{::section})}">
+<section>
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">Faculty Module</p>
+            <h1 th:text="${courseData.course.code + ' · Attendance'}">Attendance</h1>
+        </div>
+        <a th:href="@{|/faculty/courses/${courseData.course.id}|}">Back to course</a>
+    </div>
+
+    <div class="split-grid">
+        <section class="panel">
+            <div class="panel-head"><h2>Capture Attendance</h2></div>
+            <form th:action="@{|/faculty/courses/${courseData.course.id}/attendance|}" method="post" class="stack-form">
+                <th:block th:replace="~{fragments/layout :: csrf}"></th:block>
+                <label>
+                    Attendance Date
+                    <input type="date" name="attendanceDate" th:value="${selectedDate}" required>
+                </label>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Status</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="row : ${attendanceRows}">
+                            <td th:text="${row.studentName + ' (' + row.enrollmentNo + ')'}">Priya Nair</td>
+                            <td>
+                                <select th:name="${'status_' + row.studentId}">
+                                    <option value="PRESENT" th:selected="${row.status.name() == 'PRESENT'}">Present</option>
+                                    <option value="ABSENT" th:selected="${row.status.name() == 'ABSENT'}">Absent</option>
+                                    <option value="LATE" th:selected="${row.status.name() == 'LATE'}">Late</option>
+                                </select>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <button type="submit">Save Attendance</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head"><h2>Recent Attendance Days</h2></div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Present</th>
+                        <th>Total</th>
+                        <th>Rate</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="item : ${recentAttendance}">
+                        <td th:text="${item.attendanceDate}">2026-04-01</td>
+                        <td th:text="${item.presentCount}">1</td>
+                        <td th:text="${item.totalCount}">2</td>
+                        <td th:text="${item.attendanceRate + '%'}">50%</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</section>
+</html>

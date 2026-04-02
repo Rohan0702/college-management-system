@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Student Dashboard', ~{::section})}">
+<section>
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">Student Module</p>
+            <h1 th:text="${dashboard.student.fullName}">Student Name</h1>
+        </div>
+        <p class="muted" th:text="${dashboard.student.enrollmentNo + ' · Semester ' + dashboard.student.semester}">Enrollment</p>
+    </div>
+
+    <div class="metrics-grid">
+        <article class="metric-card"><span>Department</span><strong th:text="${dashboard.student.department}">Computer Science</strong></article>
+        <article class="metric-card"><span>Courses</span><strong th:text="${dashboard.courses.size()}">3</strong></article>
+        <article class="metric-card"><span>Overall Attendance</span><strong th:text="${dashboard.overallAttendanceRate + '%'}">82%</strong></article>
+        <article class="metric-card"><span>Average Score</span><strong th:text="${dashboard.overallAverageScore + '%'}">76%</strong></article>
+        <article class="metric-card"><span>Assessments</span><strong th:text="${dashboard.assessmentCount}">4</strong></article>
+    </div>
+
+    <section class="panel">
+        <div class="panel-head"><h2>Course Progress</h2></div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>Course</th>
+                    <th>Faculty</th>
+                    <th>Attendance</th>
+                    <th>Average Score</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="course : ${dashboard.courses}">
+                    <td th:text="${course.courseCode + ' · ' + course.courseTitle}">CS301</td>
+                    <td th:text="${course.facultyName}">Dr. Alice Sharma</td>
+                    <td th:text="${course.attendanceRate + '%'}">100%</td>
+                    <td th:text="${course.averageScore + '%'}">78%</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+</html>

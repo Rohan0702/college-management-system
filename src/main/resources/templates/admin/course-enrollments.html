@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Course Enrollments', ~{::section})}">
+<section>
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">Course Roster</p>
+            <h1 th:text="${courseData.course.code + ' · ' + courseData.course.title}">Course</h1>
+        </div>
+        <p class="muted" th:text="${'Faculty: ' + courseData.facultyName}">Faculty</p>
+    </div>
+
+    <div class="split-grid">
+        <section class="panel">
+            <div class="panel-head"><h2>Add Student to Roster</h2></div>
+            <form th:action="@{|/admin/courses/${courseData.course.id}/enrollments|}" method="post" class="stack-form">
+                <th:block th:replace="~{fragments/layout :: csrf}"></th:block>
+                <label>
+                    Available Students
+                    <select name="studentId" required>
+                        <option value="">Select a student</option>
+                        <option th:each="student : ${courseData.availableStudents}"
+                                th:value="${student.id}"
+                                th:text="${student.fullName + ' (' + student.enrollmentNo + ')'}">
+                        </option>
+                    </select>
+                </label>
+                <button type="submit">Add to Course</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head"><h2>Enrolled Students</h2></div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Enrollment</th>
+                        <th>Semester</th>
+                        <th>Attendance</th>
+                        <th>Average Score</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="student : ${courseData.enrolledStudents}">
+                        <td th:text="${student.studentName}">Priya Nair</td>
+                        <td th:text="${student.enrollmentNo}">CS2301</td>
+                        <td th:text="${student.semester}">5</td>
+                        <td th:text="${student.attendanceRate + '%'}">80%</td>
+                        <td th:text="${student.averageScore + '%'}">78%</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</section>
+</html>

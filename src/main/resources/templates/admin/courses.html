@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Course Management', ~{::section})}">
+<section>
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">Admin Module</p>
+            <h1>Course Management</h1>
+        </div>
+        <p class="muted">Create courses, assign faculty, and manage student rosters for each subject.</p>
+    </div>
+
+    <div class="split-grid">
+        <section class="panel">
+            <div class="panel-head"><h2>Create Course</h2></div>
+            <form th:action="@{/admin/courses}" th:object="${courseForm}" method="post" class="stack-form">
+                <th:block th:replace="~{fragments/layout :: csrf}"></th:block>
+                <div class="form-grid">
+                    <label>Course Code<input th:field="*{code}" required></label>
+                    <label>Course Title<input th:field="*{title}" required></label>
+                    <label>Department<input th:field="*{department}" required></label>
+                    <label>Credits<input th:field="*{credits}" type="number" min="1" max="8" required></label>
+                    <label class="full-span">
+                        Assigned Faculty
+                        <select th:field="*{facultyId}" required>
+                            <option value="">Select faculty</option>
+                            <option th:each="faculty : ${facultyMembers}"
+                                    th:value="${faculty.id}"
+                                    th:text="${faculty.fullName + ' - ' + faculty.department}">
+                            </option>
+                        </select>
+                    </label>
+                </div>
+                <button type="submit">Create Course</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head"><h2>Course Catalog</h2></div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Title</th>
+                        <th>Faculty</th>
+                        <th>Credits</th>
+                        <th>Students</th>
+                        <th>Roster</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="course : ${courses}">
+                        <td th:text="${course.code}">CS301</td>
+                        <td th:text="${course.title}">Data Structures</td>
+                        <td th:text="${course.facultyName}">Dr. Alice Sharma</td>
+                        <td th:text="${course.credits}">4</td>
+                        <td th:text="${course.studentCount}">2</td>
+                        <td><a th:href="@{|/admin/courses/${course.id}/enrollments|}">Manage Roster</a></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</section>
+</html>

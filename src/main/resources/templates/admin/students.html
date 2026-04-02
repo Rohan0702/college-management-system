@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Student Management', ~{::section})}">
+<section>
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">Admin Module</p>
+            <h1>Student Management</h1>
+        </div>
+        <p class="muted">Create student profiles with login access and review their current course load.</p>
+    </div>
+
+    <div class="split-grid">
+        <section class="panel">
+            <div class="panel-head"><h2>Add Student</h2></div>
+            <form th:action="@{/admin/students}" th:object="${studentForm}" method="post" class="stack-form">
+                <th:block th:replace="~{fragments/layout :: csrf}"></th:block>
+                <div class="form-grid">
+                    <label>Full Name<input th:field="*{fullName}" required></label>
+                    <label>Enrollment No<input th:field="*{enrollmentNo}" required></label>
+                    <label>Email<input th:field="*{email}" type="email" required></label>
+                    <label>Department<input th:field="*{department}" required></label>
+                    <label>Semester<input th:field="*{semester}" type="number" min="1" max="12" required></label>
+                    <label>Username<input th:field="*{username}" required></label>
+                    <label>Password<input th:field="*{password}" type="password" minlength="6" required></label>
+                </div>
+                <button type="submit">Create Student</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head"><h2>Registered Students</h2></div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Enrollment</th>
+                        <th>Department</th>
+                        <th>Semester</th>
+                        <th>Username</th>
+                        <th>Courses</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="student : ${students}">
+                        <td th:text="${student.fullName}">Priya Nair</td>
+                        <td th:text="${student.enrollmentNo}">CS2301</td>
+                        <td th:text="${student.department}">CS</td>
+                        <td th:text="${student.semester}">5</td>
+                        <td th:text="${student.username}">student.priya</td>
+                        <td th:text="${student.assignedCourses}">2</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</section>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | College Management System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="auth-body">
+<main class="auth-layout">
+    <section class="auth-copy">
+        <p class="eyebrow">Role-Based Campus Operations</p>
+        <h1>Manage students, faculty, attendance, and results from one secure platform.</h1>
+        <p class="lead">
+            This Spring Boot and MongoDB starter includes an admin workspace, faculty tools for attendance and marks,
+            and a student dashboard for profile, attendance, and academic performance.
+        </p>
+        <div class="credential-panel">
+            <h2>Demo Access</h2>
+            <ul>
+                <li><strong>Admin:</strong> <code>admin</code> / <code>admin123</code></li>
+                <li><strong>Faculty:</strong> <code>faculty.alice</code> / <code>faculty123</code></li>
+                <li><strong>Student:</strong> <code>student.priya</code> / <code>student123</code></li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="auth-card">
+        <h2>Sign In</h2>
+        <p class="muted">Use your role-based account to access the correct dashboard.</p>
+
+        <div class="alert error" th:if="${param.error}">
+            Invalid username or password.
+        </div>
+        <div class="alert success" th:if="${param.logout}">
+            You have been signed out successfully.
+        </div>
+
+        <form th:action="@{/login}" method="post" class="stack-form">
+            <th:block th:replace="~{fragments/layout :: csrf}"></th:block>
+            <label>
+                Username
+                <input type="text" name="username" autocomplete="username" required>
+            </label>
+            <label>
+                Password
+                <input type="password" name="password" autocomplete="current-password" required>
+            </label>
+            <button type="submit">Login</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Admin Dashboard', ~{::section})}">
+<section>
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">Admin Module</p>
+            <h1>Operations Dashboard</h1>
+        </div>
+        <p class="muted">Track people, courses, attendance, and result activity across the institution.</p>
+    </div>
+
+    <div class="metrics-grid">
+        <article class="metric-card"><span>Students</span><strong th:text="${dashboard.studentCount}">0</strong></article>
+        <article class="metric-card"><span>Faculty</span><strong th:text="${dashboard.facultyCount}">0</strong></article>
+        <article class="metric-card"><span>Courses</span><strong th:text="${dashboard.courseCount}">0</strong></article>
+        <article class="metric-card"><span>Attendance Logs</span><strong th:text="${dashboard.attendanceCount}">0</strong></article>
+        <article class="metric-card"><span>Result Entries</span><strong th:text="${dashboard.resultCount}">0</strong></article>
+    </div>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Course Overview</h2>
+            <a th:href="@{/admin/courses}">Manage courses</a>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Title</th>
+                    <th>Department</th>
+                    <th>Faculty</th>
+                    <th>Credits</th>
+                    <th>Students</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="course : ${dashboard.courses}">
+                    <td th:text="${course.code}">CS301</td>
+                    <td th:text="${course.title}">Data Structures</td>
+                    <td th:text="${course.department}">Computer Science</td>
+                    <td th:text="${course.facultyName}">Faculty</td>
+                    <td th:text="${course.credits}">4</td>
+                    <td th:text="${course.studentCount}">0</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+</html>

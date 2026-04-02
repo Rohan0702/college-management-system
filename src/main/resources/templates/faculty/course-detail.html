@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Course Detail', ~{::section})}">
+<section>
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">Faculty Module</p>
+            <h1 th:text="${courseData.course.code + ' · ' + courseData.course.title}">Course</h1>
+        </div>
+        <div class="action-links">
+            <a th:href="@{|/faculty/courses/${courseData.course.id}/attendance|}">Take Attendance</a>
+            <a th:href="@{|/faculty/courses/${courseData.course.id}/results|}">Upload Marks</a>
+        </div>
+    </div>
+
+    <section class="panel">
+        <div class="panel-head"><h2>Assigned Students</h2></div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Enrollment</th>
+                    <th>Semester</th>
+                    <th>Attendance</th>
+                    <th>Average Score</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="student : ${courseData.roster}">
+                    <td th:text="${student.studentName}">Priya Nair</td>
+                    <td th:text="${student.enrollmentNo}">CS2301</td>
+                    <td th:text="${student.semester}">5</td>
+                    <td th:text="${student.attendanceRate + '%'}">100%</td>
+                    <td th:text="${student.averageScore + '%'}">85%</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+</html>

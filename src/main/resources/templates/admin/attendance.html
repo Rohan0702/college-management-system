@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Attendance Tracking', ~{::section})}">
+<section>
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">Admin Module</p>
+            <h1>Attendance Tracking</h1>
+        </div>
+        <p class="muted">Review attendance coverage and student presence course by course.</p>
+    </div>
+
+    <section class="panel">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>Course</th>
+                    <th>Student</th>
+                    <th>Sessions</th>
+                    <th>Present</th>
+                    <th>Late</th>
+                    <th>Attendance Rate</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${attendanceRows}">
+                    <td th:text="${row.courseCode + ' · ' + row.courseTitle}">CS301</td>
+                    <td th:text="${row.studentName + ' (' + row.enrollmentNo + ')'}">Priya Nair</td>
+                    <td th:text="${row.recordedSessions}">2</td>
+                    <td th:text="${row.presentCount}">2</td>
+                    <td th:text="${row.lateCount}">0</td>
+                    <td th:text="${row.attendanceRate + '%'}">100%</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+</html>
