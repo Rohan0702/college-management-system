@@ -6,3 +6,11 @@ target/
 .vscode/
 *.iml
 out/
+node_modules/
+**/node_modules/
+
+# Environment and sensitive credential files
+.env
+*.env
+.env.*
+!.env.example

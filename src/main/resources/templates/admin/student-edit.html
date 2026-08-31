@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Edit Student', ~{::section})}">
+<section>
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">Admin Module</p>
+            <h1>Edit Student Details</h1>
+        </div>
+        <p class="muted">Modify student academic information or update credentials.</p>
+    </div>
+
+    <div style="max-width: 600px; margin: 0 auto;">
+        <section class="panel">
+            <div class="panel-head"><h2>Update Student Profile</h2></div>
+            
+            <div class="alert error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+            <form th:action="@{/admin/students/{id}/edit(id=${studentId})}" th:object="${studentForm}" method="post" class="stack-form">
+                <th:block th:replace="~{fragments/layout :: csrf}"></th:block>
+                <div class="form-grid">
+                    <label>Full Name<input th:field="*{fullName}" required></label>
+                    <label>Enrollment No<input th:field="*{enrollmentNo}" required></label>
+                    <label>Email<input th:field="*{email}" type="email" required></label>
+                    <label>Department<input th:field="*{department}" required></label>
+                    <label>Semester<input th:field="*{semester}" type="number" min="1" max="12" required></label>
+                    <label>Username / Email<input th:field="*{username}" required></label>
+                    <label>New Password (leave blank to keep current)<input th:field="*{password}" type="password"></label>
+                </div>
+                <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+                    <button type="submit">Save Changes</button>
+                    <a th:href="@{/admin/students}" class="button ghost-button" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center;">Cancel</a>
+                </div>
+            </form>
+        </section>
+    </div>
+</section>
+</html>

@@ -1,5 +1,6 @@
 package com.college.management;
 
+import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -23,15 +24,137 @@ class CollegeManagementService {
 
     private final MongoTemplate mongoTemplate;
     private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
+    private final SecureRandom random = new SecureRandom();
 
-    CollegeManagementService(MongoTemplate mongoTemplate, PasswordEncoder passwordEncoder) {
+    CollegeManagementService(MongoTemplate mongoTemplate, PasswordEncoder passwordEncoder, EmailService emailService) {
         this.mongoTemplate = mongoTemplate;
         this.passwordEncoder = passwordEncoder;
+        this.emailService = emailService;
+    }
+
+    void registerUser(Dtos.RegisterForm form) {
+        String emailLower = form.getEmail().trim().toLowerCase(Locale.ROOT);
+
+        AppUser existingUser = mongoTemplate.findOne(
+                Query.query(new Criteria().orOperator(
+                        Criteria.where("username").is(emailLower),
+                        Criteria.where("email").is(emailLower)
+                )),
+                AppUser.class
+        );
+
+        if (existingUser != null) {
+            if (existingUser.isVerified()) {
+                throw new IllegalArgumentException("This email is already registered.");
+            } else {
+                mongoTemplate.remove(existingUser);
+            }
+        }
+
+        String otp = String.format("%06d", random.nextInt(1000000));
+        String hashedPassword = passwordEncoder.encode(form.getPassword());
+
+        AppUser user = new AppUser();
+        user.setFirstName(form.getFirstName().trim());
+        user.setLastName(form.getLastName().trim());
+        user.setEmail(emailLower);
+        user.setUsername(emailLower);
+        user.setPassword(hashedPassword);
+        user.setRole(form.getRole() != null ? form.getRole() : Role.STUDENT);
+        user.setDisplayName(user.getFirstName() + " " + user.getLastName());
+        user.setOtp(otp);
+        user.setOtpExpire(System.currentTimeMillis() + 10 * 60 * 1000);
+        user.setVerified(false);
+
+        if (user.getRole() == Role.STUDENT) {
+            Student student = new Student();
+            student.setFullName(user.getDisplayName());
+            student.setEmail(emailLower);
+            student.setEnrollmentNo("STU" + System.currentTimeMillis() % 10000);
+            student.setDepartment("General");
+            student.setSemester(1);
+            mongoTemplate.save(student);
+            user.setProfileId(student.getId());
+        } else if (user.getRole() == Role.FACULTY) {
+            Faculty faculty = new Faculty();
+            faculty.setFullName(user.getDisplayName());
+            faculty.setEmail(emailLower);
+            faculty.setEmployeeNo("FAC" + System.currentTimeMillis() % 10000);
+            faculty.setDepartment("General");
+            mongoTemplate.save(faculty);
+            user.setProfileId(faculty.getId());
+        }
+
+        mongoTemplate.save(user);
+        emailService.sendOtp(emailLower, otp);
+    }
+
+    void verifyOtp(String email, String otp) {
+        if (email == null || otp == null || otp.isBlank()) {
+            throw new IllegalArgumentException("Email and OTP code are required.");
+        }
+
+        String emailLower = email.trim().toLowerCase(Locale.ROOT);
+        AppUser user = mongoTemplate.findOne(
+                Query.query(new Criteria().orOperator(
+                        Criteria.where("username").is(emailLower),
+                        Criteria.where("email").is(emailLower)
+                )),
+                AppUser.class
+        );
+
+        if (user == null) {
+            throw new IllegalArgumentException("User not found.");
+        }
+
+        if (!otp.trim().equals(user.getOtp())) {
+            throw new IllegalArgumentException("Invalid OTP code.");
+        }
+
+        if (user.getOtpExpire() != null && System.currentTimeMillis() > user.getOtpExpire()) {
+            throw new IllegalArgumentException("OTP has expired. Please request a new code.");
+        }
+
+        user.setVerified(true);
+        user.setOtp(null);
+        user.setOtpExpire(null);
+        mongoTemplate.save(user);
+    }
+
+    void resendOtp(String email) {
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException("Email is required.");
+        }
+
+        String emailLower = email.trim().toLowerCase(Locale.ROOT);
+        AppUser user = mongoTemplate.findOne(
+                Query.query(new Criteria().orOperator(
+                        Criteria.where("username").is(emailLower),
+                        Criteria.where("email").is(emailLower)
+                )),
+                AppUser.class
+        );
+
+        if (user == null) {
+            throw new IllegalArgumentException("User not found.");
+        }
+
+        String otp = String.format("%06d", random.nextInt(1000000));
+        user.setOtp(otp);
+        user.setOtpExpire(System.currentTimeMillis() + 10 * 60 * 1000);
+        mongoTemplate.save(user);
+
+        emailService.sendOtp(emailLower, otp);
     }
 
     AppUser getUserByUsername(String username) {
+        String cleanUsername = username.trim().toLowerCase(Locale.ROOT);
         AppUser user = mongoTemplate.findOne(
-                Query.query(Criteria.where("username").is(username)),
+                Query.query(new Criteria().orOperator(
+                        Criteria.where("username").is(cleanUsername),
+                        Criteria.where("email").is(cleanUsername)
+                )),
                 AppUser.class
         );
         if (user == null) {
@@ -39,6 +162,7 @@ class CollegeManagementService {
         }
         return user;
     }
+
 
     Dtos.AdminDashboard getAdminDashboard() {
         return new Dtos.AdminDashboard(
@@ -83,11 +207,56 @@ class CollegeManagementService {
 
         AppUser user = new AppUser();
         user.setUsername(form.getUsername().trim());
+        user.setEmail(student.getEmail());
         user.setPassword(passwordEncoder.encode(form.getPassword()));
         user.setRole(Role.STUDENT);
         user.setProfileId(student.getId());
         user.setDisplayName(student.getFullName());
+        user.setVerified(true);
         mongoTemplate.save(user);
+    }
+
+    Dtos.StudentForm getStudentFormById(String id) {
+        Student student = mongoTemplate.findById(id, Student.class);
+        if (student == null) {
+            throw new IllegalArgumentException("Student not found.");
+        }
+        AppUser user = mongoTemplate.findOne(Query.query(Criteria.where("profileId").is(id)), AppUser.class);
+        Dtos.StudentForm form = new Dtos.StudentForm();
+        form.setFullName(student.getFullName());
+        form.setEnrollmentNo(student.getEnrollmentNo());
+        form.setEmail(student.getEmail());
+        form.setDepartment(student.getDepartment());
+        form.setSemester(student.getSemester());
+        form.setUsername(user != null ? user.getUsername() : student.getEmail());
+        return form;
+    }
+
+    void updateStudent(String id, Dtos.StudentForm form) {
+        Student student = mongoTemplate.findById(id, Student.class);
+        if (student == null) {
+            throw new IllegalArgumentException("Student not found.");
+        }
+
+        student.setFullName(form.getFullName().trim());
+        student.setEnrollmentNo(form.getEnrollmentNo().trim().toUpperCase(Locale.ROOT));
+        student.setEmail(form.getEmail().trim().toLowerCase(Locale.ROOT));
+        student.setDepartment(form.getDepartment().trim());
+        student.setSemester(form.getSemester());
+        mongoTemplate.save(student);
+
+        AppUser user = mongoTemplate.findOne(Query.query(Criteria.where("profileId").is(id)), AppUser.class);
+        if (user != null) {
+            user.setDisplayName(student.getFullName());
+            user.setEmail(student.getEmail());
+            if (form.getUsername() != null && !form.getUsername().isBlank()) {
+                user.setUsername(form.getUsername().trim());
+            }
+            if (form.getPassword() != null && !form.getPassword().isBlank()) {
+                user.setPassword(passwordEncoder.encode(form.getPassword()));
+            }
+            mongoTemplate.save(user);
+        }
     }
 
     List<Dtos.FacultySummary> getFacultySummaries() {
@@ -119,12 +288,56 @@ class CollegeManagementService {
 
         AppUser user = new AppUser();
         user.setUsername(form.getUsername().trim());
+        user.setEmail(faculty.getEmail());
         user.setPassword(passwordEncoder.encode(form.getPassword()));
         user.setRole(Role.FACULTY);
         user.setProfileId(faculty.getId());
         user.setDisplayName(faculty.getFullName());
+        user.setVerified(true);
         mongoTemplate.save(user);
     }
+
+    Dtos.FacultyForm getFacultyFormById(String id) {
+        Faculty faculty = mongoTemplate.findById(id, Faculty.class);
+        if (faculty == null) {
+            throw new IllegalArgumentException("Faculty not found.");
+        }
+        AppUser user = mongoTemplate.findOne(Query.query(Criteria.where("profileId").is(id)), AppUser.class);
+        Dtos.FacultyForm form = new Dtos.FacultyForm();
+        form.setFullName(faculty.getFullName());
+        form.setEmployeeNo(faculty.getEmployeeNo());
+        form.setEmail(faculty.getEmail());
+        form.setDepartment(faculty.getDepartment());
+        form.setUsername(user != null ? user.getUsername() : faculty.getEmail());
+        return form;
+    }
+
+    void updateFaculty(String id, Dtos.FacultyForm form) {
+        Faculty faculty = mongoTemplate.findById(id, Faculty.class);
+        if (faculty == null) {
+            throw new IllegalArgumentException("Faculty not found.");
+        }
+
+        faculty.setFullName(form.getFullName().trim());
+        faculty.setEmployeeNo(form.getEmployeeNo().trim().toUpperCase(Locale.ROOT));
+        faculty.setEmail(form.getEmail().trim().toLowerCase(Locale.ROOT));
+        faculty.setDepartment(form.getDepartment().trim());
+        mongoTemplate.save(faculty);
+
+        AppUser user = mongoTemplate.findOne(Query.query(Criteria.where("profileId").is(id)), AppUser.class);
+        if (user != null) {
+            user.setDisplayName(faculty.getFullName());
+            user.setEmail(faculty.getEmail());
+            if (form.getUsername() != null && !form.getUsername().isBlank()) {
+                user.setUsername(form.getUsername().trim());
+            }
+            if (form.getPassword() != null && !form.getPassword().isBlank()) {
+                user.setPassword(passwordEncoder.encode(form.getPassword()));
+            }
+            mongoTemplate.save(user);
+        }
+    }
+
 
     List<Dtos.CourseSummary> getCourseSummaries() {
         Map<String, Faculty> facultyMap = allFaculty().stream()

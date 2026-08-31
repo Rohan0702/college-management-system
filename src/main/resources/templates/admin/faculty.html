@@ -39,6 +39,7 @@
                         <th>Department</th>
                         <th>Username</th>
                         <th>Assigned Courses</th>
+                        <th>Actions</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -48,6 +49,9 @@
                         <td th:text="${faculty.department}">Computer Science</td>
                         <td th:text="${faculty.username}">faculty.alice</td>
                         <td th:text="${faculty.assignedCourses}">2</td>
+                        <td>
+                            <a th:href="@{/admin/faculty/{id}/edit(id=${faculty.id})}" class="button text-button" style="padding: 4px 8px; font-size: 0.85rem;">Edit</a>
+                        </td>
                     </tr>
                     </tbody>
                 </table>

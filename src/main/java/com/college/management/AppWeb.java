@@ -25,12 +25,95 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
 @Controller
 class AuthController {
+
+    private final CollegeManagementService service;
+
+    AuthController(CollegeManagementService service) {
+        this.service = service;
+    }
 
     @GetMapping("/login")
     String loginPage() {
         return "login";
+    }
+
+    @GetMapping("/register")
+    String registerPage(Model model) {
+        if (!model.containsAttribute("registerForm")) {
+            model.addAttribute("registerForm", new Dtos.RegisterForm());
+        }
+        return "register";
+    }
+
+    @PostMapping("/register")
+    String register(
+            @Valid @ModelAttribute("registerForm") Dtos.RegisterForm form,
+            BindingResult bindingResult,
+            Model model,
+            RedirectAttributes redirectAttributes
+    ) {
+        if (bindingResult.hasErrors()) {
+            return "register";
+        }
+        try {
+            service.registerUser(form);
+            redirectAttributes.addFlashAttribute("successMessage", "OTP sent successfully to your email. Please verify to activate your account.");
+            return "redirect:/verify-otp?email=" + form.getEmail();
+        } catch (IllegalArgumentException ex) {
+            model.addAttribute("errorMessage", ex.getMessage());
+            return "register";
+        }
+    }
+
+    @GetMapping("/verify-otp")
+    String verifyOtpPage(@RequestParam(required = false) String email, Model model) {
+        Dtos.OtpVerifyForm form = new Dtos.OtpVerifyForm();
+        if (email != null) {
+            form.setEmail(email);
+        }
+        model.addAttribute("otpForm", form);
+        return "verify-otp";
+    }
+
+    @PostMapping("/verify-otp")
+    String verifyOtp(
+            @Valid @ModelAttribute("otpForm") Dtos.OtpVerifyForm form,
+            BindingResult bindingResult,
+            Model model,
+            RedirectAttributes redirectAttributes
+    ) {
+        if (bindingResult.hasErrors()) {
+            return "verify-otp";
+        }
+        try {
+            service.verifyOtp(form.getEmail(), form.getOtp());
+            redirectAttributes.addFlashAttribute("successMessage", "Account verified successfully! You can now log in.");
+            return "redirect:/login";
+        } catch (IllegalArgumentException ex) {
+            model.addAttribute("errorMessage", ex.getMessage());
+            return "verify-otp";
+        }
+    }
+
+    @PostMapping("/resend-otp")
+    String resendOtp(@RequestParam String email, RedirectAttributes redirectAttributes) {
+        try {
+            service.resendOtp(email);
+            redirectAttributes.addFlashAttribute("successMessage", "A new OTP code has been sent to your email.");
+        } catch (IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/verify-otp?email=" + email;
     }
 
     @GetMapping("/logout")
@@ -41,6 +124,76 @@ class AuthController {
         return "redirect:/login?logout";
     }
 }
+
+@RestController
+@RequestMapping("/api/auth")
+class AuthRestController {
+
+    private final CollegeManagementService service;
+
+    AuthRestController(CollegeManagementService service) {
+        this.service = service;
+    }
+
+    @PostMapping("/register")
+    ResponseEntity<?> registerApi(@Valid @RequestBody Dtos.RegisterForm form) {
+        try {
+            service.registerUser(form);
+            return ResponseEntity.ok(Map.of("message", "OTP sent successfully"));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", ex.getMessage()));
+        } catch (Exception ex) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("message", "Server error during registration."));
+        }
+    }
+
+    @PostMapping("/verify-otp")
+    ResponseEntity<?> verifyOtpApi(@RequestBody Map<String, String> body) {
+        String email = body.get("email");
+        String otp = body.get("otp");
+        try {
+            service.verifyOtp(email, otp);
+            AppUser user = service.getUserByUsername(email);
+            return ResponseEntity.ok(Map.of(
+                    "message", "Account verified successfully",
+                    "user", Map.of(
+                            "email", user.getEmail(),
+                            "firstName", user.getFirstName() != null ? user.getFirstName() : "",
+                            "lastName", user.getLastName() != null ? user.getLastName() : "",
+                            "role", user.getRole().name()
+                    )
+            ));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", ex.getMessage()));
+        } catch (Exception ex) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("message", "Server error during verification."));
+        }
+    }
+
+    @PostMapping("/resend-otp")
+    ResponseEntity<?> resendOtpApi(@RequestBody Map<String, String> body) {
+        String email = body.get("email");
+        try {
+            service.resendOtp(email);
+            return ResponseEntity.ok(Map.of("message", "OTP resent successfully."));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", ex.getMessage()));
+        } catch (Exception ex) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("message", "Server error resending OTP."));
+        }
+    }
+
+    @GetMapping("/test-get-otp")
+    ResponseEntity<?> testGetOtpApi(@RequestParam String email) {
+        try {
+            AppUser user = service.getUserByUsername(email);
+            return ResponseEntity.ok(Map.of("otp", user.getOtp() != null ? user.getOtp() : ""));
+        } catch (Exception ex) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "User not found"));
+        }
+    }
+}
+
 
 @Controller
 class HomeController {
@@ -136,6 +289,67 @@ class AdminController {
             return "admin/faculty";
         }
     }
+
+    @GetMapping("/students/{id}/edit")
+    String editStudentPage(@PathVariable String id, Model model) {
+        try {
+            Dtos.StudentForm form = service.getStudentFormById(id);
+            model.addAttribute("studentForm", form);
+            model.addAttribute("studentId", id);
+            return "admin/student-edit";
+        } catch (IllegalArgumentException ex) {
+            return "redirect:/admin/students";
+        }
+    }
+
+    @PostMapping("/students/{id}/edit")
+    String updateStudent(
+            @PathVariable String id,
+            @ModelAttribute("studentForm") Dtos.StudentForm form,
+            Model model,
+            RedirectAttributes redirectAttributes
+    ) {
+        try {
+            service.updateStudent(id, form);
+            redirectAttributes.addFlashAttribute("successMessage", "Student updated successfully.");
+            return "redirect:/admin/students";
+        } catch (IllegalArgumentException ex) {
+            model.addAttribute("errorMessage", ex.getMessage());
+            model.addAttribute("studentId", id);
+            return "admin/student-edit";
+        }
+    }
+
+    @GetMapping("/faculty/{id}/edit")
+    String editFacultyPage(@PathVariable String id, Model model) {
+        try {
+            Dtos.FacultyForm form = service.getFacultyFormById(id);
+            model.addAttribute("facultyForm", form);
+            model.addAttribute("facultyId", id);
+            return "admin/faculty-edit";
+        } catch (IllegalArgumentException ex) {
+            return "redirect:/admin/faculty";
+        }
+    }
+
+    @PostMapping("/faculty/{id}/edit")
+    String updateFaculty(
+            @PathVariable String id,
+            @ModelAttribute("facultyForm") Dtos.FacultyForm form,
+            Model model,
+            RedirectAttributes redirectAttributes
+    ) {
+        try {
+            service.updateFaculty(id, form);
+            redirectAttributes.addFlashAttribute("successMessage", "Faculty updated successfully.");
+            return "redirect:/admin/faculty";
+        } catch (IllegalArgumentException ex) {
+            model.addAttribute("errorMessage", ex.getMessage());
+            model.addAttribute("facultyId", id);
+            return "admin/faculty-edit";
+        }
+    }
+
 
     @GetMapping("/courses")
     String courses(Model model) {

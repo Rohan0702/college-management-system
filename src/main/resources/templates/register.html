@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account | College Management System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="auth-body">
+<main class="auth-layout">
+    <section class="auth-copy">
+        <p class="eyebrow">OTP Account Registration</p>
+        <h1>Create your account & get an instant verification code via Email.</h1>
+        <p class="lead">
+            Register your official account as an Admin, Faculty, or Student. A 6-digit OTP code will be sent to your registered email address for account activation.
+        </p>
+    </section>
+
+    <section class="auth-card">
+        <h2>Create Account</h2>
+        <p class="muted">Enter your personal details to register.</p>
+
+        <div class="alert error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+        <form th:action="@{/register}" th:object="${registerForm}" method="post" class="stack-form">
+            <th:block th:replace="~{fragments/layout :: csrf}"></th:block>
+            
+            <div style="display: flex; gap: 1rem;">
+                <label style="flex: 1;">
+                    First Name
+                    <input type="text" th:field="*{firstName}" placeholder="First name" required>
+                </label>
+                <label style="flex: 1;">
+                    Last Name
+                    <input type="text" th:field="*{lastName}" placeholder="Last name" required>
+                </label>
+            </div>
+
+            <label>
+                Email Address
+                <input type="email" th:field="*{email}" placeholder="user@college.edu" autocomplete="email" required>
+            </label>
+
+            <label>
+                Password
+                <input type="password" th:field="*{password}" placeholder="At least 6 characters" minlength="6" required>
+            </label>
+
+            <label>
+                Role
+                <select th:field="*{role}">
+                    <option value="STUDENT">Student</option>
+                    <option value="FACULTY">Faculty Member</option>
+                    <option value="ADMIN">System Administrator</option>
+                </select>
+            </label>
+
+            <button type="submit">Send Verification OTP</button>
+        </form>
+
+        <p class="muted" style="margin-top: 1.5rem; text-align: center;">
+            Already have an account? <a th:href="@{/login}">Back to Login</a>
+        </p>
+    </section>
+</main>
+</body>
+</html>

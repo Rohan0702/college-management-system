@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify OTP | College Management System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="auth-body">
+<main class="auth-layout">
+    <section class="auth-copy">
+        <p class="eyebrow">Email Verification</p>
+        <h1>Enter the 6-digit OTP code sent to your email.</h1>
+        <p class="lead">
+            We have dispatched a verification email to your address. Enter the code below to complete your registration and activate your dashboard.
+        </p>
+    </section>
+
+    <section class="auth-card">
+        <h2>Verify Account</h2>
+        <p class="muted">Check your inbox for the 6-digit verification code.</p>
+
+        <div class="alert success" th:if="${successMessage}" th:text="${successMessage}"></div>
+        <div class="alert error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+        <form th:action="@{/verify-otp}" th:object="${otpForm}" method="post" class="stack-form">
+            <th:block th:replace="~{fragments/layout :: csrf}"></th:block>
+            
+            <label>
+                Registered Email
+                <input type="email" th:field="*{email}" required readonly style="background-color: #f1f5f9; cursor: not-allowed;">
+            </label>
+
+            <label>
+                6-Digit OTP Code
+                <input type="text" th:field="*{otp}" placeholder="123456" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" required style="letter-spacing: 4px; font-size: 1.25rem; text-align: center;">
+            </label>
+
+            <button type="submit">Verify & Activate Account</button>
+        </form>
+
+        <div style="margin-top: 1.5rem; text-align: center;">
+            <form th:action="@{/resend-otp}" method="post" style="display: inline;">
+                <th:block th:replace="~{fragments/layout :: csrf}"></th:block>
+                <input type="hidden" name="email" th:value="${otpForm.email}">
+                <button type="submit" class="ghost-button" style="font-size: 0.9rem;">Didn't receive code? Resend OTP</button>
+            </form>
+        </div>
+
+        <p class="muted" style="margin-top: 1rem; text-align: center;">
+            <a th:href="@{/login}">Back to Login</a>
+        </p>
+    </section>
+</main>
+</body>
+</html>
